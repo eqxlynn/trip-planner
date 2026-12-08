@@ -108,8 +108,8 @@ async function startApp() {
     window.location.href = 'index.html';
 }
 
-/** 儲存按鈕：寫入 localStorage、離開編輯模式並重新渲染 */
-function handleSave() {
+/** 儲存按鈕：寫入 localStorage、雲端模式同步寫回 Google Drive、離開編輯模式並重新渲染 */
+async function handleSave() {
     // 讓正在編輯的欄位失焦，確保最後的輸入已寫回 tripData
     const active = document.activeElement;
     if (active && active.classList.contains('editable-element')) active.blur();
@@ -121,9 +121,36 @@ function handleSave() {
     render();
 
     const statusTxt = document.getElementById('data-status-txt');
+    const formatTime = () => new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
+
+    if (tripSource.token && window.tripData) {
+        const accessToken = AuthSession.getValidToken();
+        if (!accessToken) {
+            if (statusTxt) statusTxt.textContent = `已儲存至本機（未同步：憑證已過期）`;
+            alert('已儲存至本機，但登入憑證已過期，無法寫回 Google Drive，請回首頁重新登入後再試。');
+            return;
+        }
+
+        if (statusTxt) statusTxt.textContent = '同步至 Google Drive 中...';
+        try {
+            const meta = await updateDriveJson(tripSource.token, window.tripData, accessToken);
+            if (meta?.modifiedTime) TripStorage.setModifiedTime(tripSource.token, meta.modifiedTime);
+            if (statusTxt) statusTxt.textContent = `已同步至 Google Drive (${formatTime()})`;
+        } catch (error) {
+            console.error('同步至 Google Drive 失敗:', error);
+            if (error.message === ERROR_TOKEN_EXPIRED) {
+                if (statusTxt) statusTxt.textContent = `已儲存至本機（未同步：憑證已過期）`;
+                alert('已儲存至本機，但您的工作階段已過期，無法寫回 Google Drive，請回首頁重新登入！');
+            } else {
+                if (statusTxt) statusTxt.textContent = `已儲存至本機（雲端同步失敗）`;
+                alert(`已儲存至本機，但寫回 Google Drive 失敗：${error.message}`);
+            }
+        }
+        return;
+    }
+
     if (statusTxt) {
-        const time = new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' });
-        statusTxt.textContent = `已儲存至本機 (${time})`;
+        statusTxt.textContent = `已儲存至本機 (${formatTime()})`;
     }
 }
 

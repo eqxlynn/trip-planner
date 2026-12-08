@@ -129,3 +129,32 @@ async function uploadDriveJson({ fileId = null, name, content, fields = 'id' }) 
         throw error;
     }
 }
+
+/**
+ * 直接以 OAuth accessToken 更新 Drive 上的 JSON 檔案內容 (不依賴 gapi)。
+ * @param {string} fileId
+ * @param {Object} data
+ * @param {string} accessToken
+ * @returns {Promise<Object>} Drive API 回傳的 { id, modifiedTime }
+ * @throws {Error} TOKEN_EXPIRED 或網路/API 錯誤
+ */
+async function updateDriveJson(fileId, data, accessToken) {
+    const res = await fetch(
+        `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(fileId)}?uploadType=media&fields=id,modifiedTime`,
+        {
+            method: 'PATCH',
+            headers: {
+                ...buildAuthHeaders(accessToken),
+                'Content-Type': 'application/json; charset=UTF-8',
+            },
+            body: JSON.stringify(data, null, 2),
+        }
+    );
+    if (res.status === 401) {
+        console.warn('登入憑證已過期 (401 Unauthorized)');
+        AuthSession.clear();
+        throw new Error(ERROR_TOKEN_EXPIRED);
+    }
+    if (!res.ok) throw new Error(`Drive 更新失敗 (HTTP ${res.status})`);
+    return res.json();
+}

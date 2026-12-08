@@ -1,7 +1,7 @@
 /**
  * 瀏覽器儲存空間封裝。
  * - TripStorage：localStorage，以檔案 ID (Drive file ID 或本地檔名) 作為 key 快取行程 JSON
- * - AuthSession：sessionStorage，暫存 OAuth access token
+ * - AuthSession：localStorage，暫存 OAuth access token (跨分頁共用登入狀態)
  */
 
 const TripStorage = {
@@ -40,24 +40,24 @@ const TOKEN_EXPIRY_BUFFER_MS = 60 * 1000;
 
 const AuthSession = {
     getToken() {
-        return sessionStorage.getItem(STORAGE_KEYS.TOKEN);
+        return localStorage.getItem(STORAGE_KEYS.TOKEN);
     },
 
     /** 有 token 且尚未過期才回傳，否則回傳 null */
     getValidToken() {
         const token = this.getToken();
-        const expireTime = parseInt(sessionStorage.getItem(STORAGE_KEYS.TOKEN_EXPIRE), 10);
+        const expireTime = parseInt(localStorage.getItem(STORAGE_KEYS.TOKEN_EXPIRE), 10);
         return token && expireTime && Date.now() + TOKEN_EXPIRY_BUFFER_MS < expireTime ? token : null;
     },
 
     save(token, expiresInSeconds) {
-        sessionStorage.setItem(STORAGE_KEYS.TOKEN, token);
-        sessionStorage.setItem(STORAGE_KEYS.TOKEN_EXPIRE, String(Date.now() + expiresInSeconds * 1000));
+        localStorage.setItem(STORAGE_KEYS.TOKEN, token);
+        localStorage.setItem(STORAGE_KEYS.TOKEN_EXPIRE, String(Date.now() + expiresInSeconds * 1000));
     },
 
     clear() {
-        sessionStorage.removeItem(STORAGE_KEYS.TOKEN);
-        sessionStorage.removeItem(STORAGE_KEYS.TOKEN_EXPIRE);
+        localStorage.removeItem(STORAGE_KEYS.TOKEN);
+        localStorage.removeItem(STORAGE_KEYS.TOKEN_EXPIRE);
     },
 };
 

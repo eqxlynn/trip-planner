@@ -202,17 +202,10 @@ function updateUIAfterLogin() {
     document.getElementById('library-title').textContent = '雲端行程庫';
 }
 
-function handleLogout() {
-    if (libraryState.accessToken) {
-        // 撤銷授權 (no-cors：只需送出，不需讀取回應)
-        fetch(`${OAUTH_REVOKE_ENDPOINT}?token=${encodeURIComponent(libraryState.accessToken)}`, { method: 'POST', mode: 'no-cors' })
-            .then(() => console.log('Google 授權已撤銷'))
-            .catch(error => console.warn('撤銷 Google 授權失敗', error));
-    }
+function resetUIAfterLogout() {
     if (window.gapi?.client?.setToken) gapi.client.setToken(null);
 
     libraryState.accessToken = null;
-    AuthSession.clear();
 
     setStatus('offline', '尚未連結雲端');
     toggleDisplay(document.getElementById('logout-btn'), false);
@@ -225,6 +218,31 @@ function handleLogout() {
     libraryState.tripMasterData = normalizeMasterData(TripStorage.getJson(STORAGE_KEYS.LOCAL_LIST));
     renderTripList(libraryState.tripMasterData, false);
 }
+
+function handleLogout() {
+    if (libraryState.accessToken) {
+        // 撤銷授權 (no-cors：只需送出，不需讀取回應)
+        fetch(`${OAUTH_REVOKE_ENDPOINT}?token=${encodeURIComponent(libraryState.accessToken)}`, { method: 'POST', mode: 'no-cors' })
+            .then(() => console.log('Google 授權已撤銷'))
+            .catch(error => console.warn('撤銷 Google 授權失敗', error));
+    }
+    AuthSession.clear();
+    resetUIAfterLogout();
+}
+
+// 跨分頁同步登入狀態：其他分頁重新登入或登出時，自動更新本頁 token 與清單
+window.addEventListener('storage', (event) => {
+    if (event.key !== STORAGE_KEYS.TOKEN && event.key !== STORAGE_KEYS.TOKEN_EXPIRE) return;
+    const token = AuthSession.getValidToken();
+    if (token) {
+        if (window.gapi?.client?.setToken) gapi.client.setToken({ access_token: token });
+        libraryState.accessToken = token;
+        updateUIAfterLogin();
+        if (window.gapi?.client?.drive) initCloudTripList();
+    } else {
+        resetUIAfterLogout();
+    }
+});
 
 // ------------------------------------------
 // Google Drive Picker

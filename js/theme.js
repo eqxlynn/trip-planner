@@ -82,6 +82,7 @@ const TYPE_CONFIG = {
 
     // ---- 提示卡片 (Guides / Tips) ----
     info: { ...COLOR_PALETTE.sky, defaultIcon: 'info' },
+    note: { ...COLOR_PALETTE.sky, defaultIcon: 'sticky-note' },
     success: { ...COLOR_PALETTE.emerald, defaultIcon: 'check-circle' },
     warning: { ...COLOR_PALETTE.red, defaultIcon: 'alert-triangle' },
 
